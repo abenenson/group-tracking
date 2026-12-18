@@ -16,8 +16,7 @@
 \newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
 \newtheorem{thm}{Theorem}
 \newtheorem{prop}[thm]{Proposition}
-\raggedbottom
-\renewcommand{\baselinestretch}{1.03}
+\renewcommand{\baselinestretch}{1.06}
 \title{\vspace{-1em}Simulating finite-memory group trackers\\by coset trackers}
 \author{Adam Benenson\thanks{\href{mailto:adam@adambenenson.com}{adam@adambenenson.com}.
 Lean 4 formalization: \url{https://github.com/abenenson/group-tracking}, v1.0.0.}}
@@ -63,7 +62,6 @@ index at most $W$. With $|G|$ states one can store the product itself.
 A uniform multiplier randomizes the product, but the tracker sees that
 multiplier and can follow a coset exactly. The issue is what else survives.
 
-\newpage
 \subsection{Related work}
 
 \paragraph{State tracking.}
@@ -316,7 +314,6 @@ uniform, which tends to zero for fixed $T$. This gives a lower limit
 at least $R_{T-1}$ for each $T$. Now let $T$ grow. A coset tracker
 still achieves $R_*$ since the final product remains uniform.
 
-\newpage
 \section{Binary vectors}\label{binary}
 
 Take $G=\F^n$, write the operation as XOR, and set $W=2^b$.
@@ -479,6 +476,7 @@ of answering without a lookup.
 Fix $0\le b\le n$ and take $n>0$ for coordinate queries. As $k\to\infty$,
 the optimal average scores converge to the following values.
 \begin{center}
+\renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}lr@{}}
 \toprule
 Objective & Limit\\
@@ -573,7 +571,6 @@ Theorem~\ref{switch} shows how the question changes the measurement.
 Individual bits attain the best squared error, while pairs certify an
 exact tally at the half-memory threshold.
 
-\newpage
 \subsection*{Open problems}
 
 What is the sharp horizon as a function of width and error tolerance
@@ -583,7 +580,6 @@ Can matching lower bounds be attained on the same groups?
 How do these bounds change for nonuniform increments with a given
 mixing time, or when the tracker sees noisy multipliers?
 
-\renewcommand{\baselinestretch}{1}\normalsize
 \section*{Verification}
 
 \paragraph{Methods and verification.}
@@ -596,6 +592,7 @@ kernel. The i.i.d.\ corollary and five-state necessity argument are prose only.
 \small
 \captionsetup{hypcap=false}
 \captionof{table}{Lean declarations by namespace and result.}
+\renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}ll@{}}
 \toprule
 \multicolumn{2}{@{}l}{\scope{GroupTracking.Tracking}}\\
@@ -630,10 +627,9 @@ Full coverage and signal & \decl{full_tally_iff}, \decl{anonymous_count_update}\
 \end{tabular}
 \end{center}
 
-\newpage
 \begin{small}
 \begin{thebibliography}{99}
-\setlength{\itemsep}{2pt}
+\setlength{\itemsep}{4pt}
 \bibitem{barr} D. A. Barrington. Bounded-width polynomial-size branching programs recognize exactly those languages in NC$^1$. \href{https://doi.org/10.1016/0022-0000(89)90037-8}{JCSS 38, 1989}.
 \bibitem{cgt} R. D. H. Cung, A. Girish and E. Telatar. On the optimality of truncation among binary linear sketches. \arxiv{2611.03979}, 2026.
 \bibitem{grazzi} R. Grazzi, J. Siems, A. Zela, J. K. H. Franke, F. Hutter and M. Pontil. Unlocking state-tracking in linear RNNs through negative eigenvalues. \arxiv{2411.12537}, 2024.
