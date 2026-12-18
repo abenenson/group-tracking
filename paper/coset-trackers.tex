@@ -68,8 +68,8 @@ multiplier and can follow a coset exactly. The issue is what else survives.
 
 \paragraph{State tracking.}
 The five names come from the same permutation group $S_5$ that figures
-in Barrington's branching programs~\cite{barr} and the state-tracking
-benchmark of Merrill et al.~\cite{merrill}. Liu et al.~\cite{liu} study
+in Barrington's branching programs~\cite{barr} and the $S_5$ word
+problem analyzed by Merrill et al.~\cite{merrill}. Liu et al.~\cite{liu} study
 how transformers simulate automata, and Grazzi et al.~\cite{grazzi}
 study tracking in linear recurrent networks. Our question about optimal
 risk follows the finite-memory inference tradition of Hellman and
@@ -346,7 +346,7 @@ has expected loss at most $a$ conditional on each $t$, the mixture has
 expected loss at most $a+\gamma$ at each $t$.
 \end{thm}
 
-\paragraph{Proof.}
+\begin{proof}[Proof of Theorem~\ref{cube}]
 Fix the seed and a positive-probability state path through $k$ masks.
 It specifies a cell for the start and one for each mask, since each
 transition has fixed endpoints. This event is a Cartesian product.
@@ -391,7 +391,8 @@ Substituting $r=6(b+1)\sqrt{b\log 2/k}$ into the threshold for
 $0<r\le1$ works because
 $(b+3+\log(1/r))r^2\le b+3\le3(b+1)b\log 2$ for $b\ge1$. One state gives exact simulation.
 Finally, a unit-interval loss changes by at most the TV distance
-between the two answer laws at each vector. \hfill$\square$
+between the two answer laws at each vector.
+\end{proof}
 
 \section{When the state is a witness}
 
@@ -452,7 +453,7 @@ preserving the pair.
 \paragraph{Optimality (prose only).}
 With at least one stored update before the free read, five states are
 necessary. Fix a seed correct on every input, possible for zero error
-since there are finitely many histories at a fixed horizon. With fewer
+since there are finitely many histories at a fixed horizon. With at most four
 states two initial pairs collide. They must intersect, since identity
 continuations require a common answer. Their unique common name can
 move to any of five names under the first permutation. With identities
