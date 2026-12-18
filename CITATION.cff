@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: Cite this software together with the version or commit you used.
-title: Group Product Tracking
+title: Simulating finite-memory group trackers by coset trackers (Lean formalization)
 type: software
 authors:
   - family-names: Benenson
@@ -8,5 +8,22 @@ authors:
 license: Apache-2.0
 repository-code: https://github.com/abenenson/group-tracking
 version: 1.0.0
+keywords:
+  - Lean 4
+  - formal verification
+  - Mathlib
+  - finite-memory tracking
+  - group products
+  - linear sketching
+  - coset sketches
+preferred-citation:
+  type: unpublished
+  title: Simulating finite-memory group trackers by coset trackers
+  authors:
+    - family-names: Benenson
+      given-names: Adam
+  year: 2026
+  url: https://github.com/abenenson/group-tracking/blob/main/paper/coset-trackers.pdf
+# Airlock staging edits, filled at release and not before:
 # date-released: <YYYY-MM-DD>
 # doi: <concept DOI>
