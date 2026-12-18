@@ -9,6 +9,11 @@ license: Apache-2.0
 repository-code: https://github.com/abenenson/group-tracking
 version: 1.0.0
 date-released: 2026-12-18
+doi: 10.5281/zenodo.25389013
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25389012
+    description: Software concept DOI (all versions)
 keywords:
   - Lean 4
   - formal verification
@@ -24,4 +29,5 @@ preferred-citation:
     - family-names: Benenson
       given-names: Adam
   year: 2026
+  doi: 10.5281/zenodo.25389056
   url: https://github.com/abenenson/group-tracking/blob/main/paper/coset-trackers.pdf

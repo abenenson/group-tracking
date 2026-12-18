@@ -8,7 +8,7 @@ proves that a single random choice of coset sketch approximates the output law
 of a finite-state tracker **simultaneously at every final product**. It also
 computes sharp long-run tradeoffs for tracking a changing binary word.
 
-Read [*Simulating finite-memory group trackers by coset trackers*](paper/coset-trackers.pdf)
+Read [*Simulating finite-memory group trackers by coset trackers*](paper/coset-trackers.pdf) ([DOI](https://doi.org/10.5281/zenodo.25389056))
 or browse the [LaTeX source](paper/coset-trackers.tex).
 
 ## Use the library
@@ -142,4 +142,4 @@ increments whose product laws converge to uniform are outside this formalization
 
 ## License
 
-[Apache-2.0](LICENSE). See [CITATION.cff](CITATION.cff) for citation metadata.
+[Apache-2.0](LICENSE). The software archive is at [10.5281/zenodo.25389012](https://doi.org/10.5281/zenodo.25389012) (v1.0.0: [10.5281/zenodo.25389013](https://doi.org/10.5281/zenodo.25389013)); see [CITATION.cff](CITATION.cff) for citation metadata.
