@@ -83,7 +83,7 @@ With $2^b$ states, [`linear_tv` and `linear_score`](GroupTracking/Tracking/Linea
 use a random linear map with b output bits followed by decoding. The approximation
 holds at every final vector, with a bound independent of the input dimension.
 [`linear_mask_threshold`](GroupTracking/Contraction/CubeBound.lean) gives
-residual weight at most ε for $0<\varepsilon\leq 1$ when
+residual weight at most ε for $0\lt\varepsilon\leq 1$ when
 $k\geq 12(b+1)(b+3+\ln(1/\varepsilon))$.
 
 ### Transitive actions and a moving pair
@@ -117,7 +117,7 @@ as the number of sweeps grows are
 | Minimum mean squared error of the count | $(n-b)/4$ | `squared_tally_limit` |
 | Minimum error on a uniform coordinate, n > 0 | $(n-b)/(2n)$ | `named_error_limit` |
 | Minimum safe lookup probability on a uniform coordinate, n > 0 | $1-b/n$ | `named_lookup_limit` |
-| Maximum safe count coverage | 0 if $2b<n$, otherwise $2^{b-n}$ | `tally_coverage_limit` |
+| Maximum safe count coverage | 0 if $2b\lt n$, otherwise $2^{b-n}$ | `tally_coverage_limit` |
 
 At n = 4, b = 2 the last limit is 1/4. [Boundary checks](Verify/Switches.lean)
 also cover b = 1 and b = 3. At any finite horizon,
