@@ -1,0 +1,658 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[tableposition=top]{caption}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\PaperTitle}{Simulating finite-memory group trackers by coset trackers}
+\hypersetup{pdftitle={\PaperTitle},pdfauthor={Adam Benenson}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\scope}[1]{\texttt{#1}}
+\newcommand{\decl}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\raggedbottom
+\renewcommand{\baselinestretch}{1.03}
+\title{\vspace{-1em}Simulating finite-memory group trackers\\by coset trackers}
+\author{Adam Benenson\thanks{\href{mailto:adam@adambenenson.com}{adam@adambenenson.com}.
+Lean 4 formalization: \url{https://github.com/abenenson/group-tracking}, v1.0.0, Zenodo [concept DOI].}}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A randomized $W$-state tracker of a product in a finite group can be
+simulated at readout by a public mixture of coset trackers with at most
+$W$ states each. With a uniform start and independent uniform left
+multipliers, one mixture works conditional on every final product.
+Each output law is $(1-\delta)$ times the corresponding mixture law
+plus a nonnegative residual of mass $\delta$. The common mass decays
+exponentially at a rate depending only on $W$. Once it falls below one, every
+sketch used with positive probability preserves zero-error guarantees.
+Optimal average loss converges to that of a single best coset tracker.
+On binary vectors, mixtures of $b$ linear measurements simulate $b$ bits
+of memory up to a dimension-independent error. For a moving
+pair, remembering one member can beat any equally small autonomously
+updated deterministic summary of the pair. For named switches, we compute the limiting errors
+for counting and for answering a late coordinate query, and the fraction
+of tallies one can report with no mistakes. All numbered results are proved
+in Lean 4. An extension to mixing increments is a prose corollary.
+\end{abstract}
+
+\section{Introduction}
+
+A permutation moves five names. Two of them are marked. After each new
+permutation the marks move with the names, and at the end we must name
+either marked item. There are ten possible pairs. Five states suffice.
+Choose one marked name at the start and follow it. Two histories ending
+at the same pair can leave different names in memory.
+
+What can a tracker tell us about the final product $t$ if its state
+can depend on the entire history? Average over histories ending at $t$.
+Theorem~\ref{main} approximates the resulting answer laws for \emph{all}
+$t$ by one random choice of subgroup and decoder, using the same state
+budget $W$. A separate choice for each $t$ would be vacuous since a
+mixture of constant answers can reproduce any one row.
+
+The choice is restricted when $W<|G|$, especially if few subgroups have
+index at most $W$. With $|G|$ states one can store the product itself.
+A uniform multiplier randomizes the product, but the tracker sees that
+multiplier and can follow a coset exactly. The issue is what else survives.
+
+\newpage
+\subsection{Related work}
+
+\paragraph{State tracking.}
+The five names come from the same permutation group $S_5$ that figures
+in Barrington's branching programs~\cite{barr} and the state-tracking
+benchmark of Merrill et al.~\cite{merrill}. Liu et al.~\cite{liu} study
+how transformers simulate automata, and Grazzi et al.~\cite{grazzi}
+study tracking in linear recurrent networks. Our question about optimal
+risk follows the finite-memory inference tradition of Hellman and
+Cover~\cite{hc}. Lohrey et al.~\cite{lohrey} study worst-case streaming
+space for word problems. Here inputs are random.
+
+\paragraph{Exact summaries and order.}
+Zhang and Li~\cite[Appendix A]{zl} classify exact sequential summaries
+$s(gx)=U(s(g),x)$ as partitions into right cosets $Hg$, including
+non-normal subgroups. We multiply on the left, giving $gH$.
+Theorem~\ref{main} allows randomized, history-dependent finite memory and compares
+conditional output laws. Zhang and Li's Theorem~2 gives the limiting
+accuracy $1/|[G,G]|$ under uniform inputs for order-blind prediction.
+Here every update sees its place in the sequence.
+
+\paragraph{Exact tracking in restricted models.}
+For linear recurrent channels with continuous readout and reachable
+states confined to a compact subset of the units, Shikder et
+al.~\cite[Theorem 1]{sd} show that exact tracking at every length makes
+the target a quotient of the compact group obtained by closing the
+reachable set. They also give the converse construction.
+Our coset space instead comes from the target group and permits partial
+information. Shakerinava et al.~\cite[Theorems 1--2]{sk} characterize
+the groups tracked at finite precision by input-dependent complex
+diagonal state-space models through subnormal series with abelian
+factors, one per layer. Our resource is the number of memory
+states, with arbitrary transition tables.
+
+\paragraph{Linear sketches.}
+Kannan et al.~\cite[\S5.1, Model 1, Theorem 33]{kmsy} already give
+a random-stream bound without a multiplicative space loss. Success
+$8/9$ for a Boolean function implies a same-budget linear sketch with
+uniform-input error at most $1/3$. Hosseini et al.~\cite[Theorems 1.2,
+1.4 and 4.1--4.2]{hly} give worst-case streaming-to-sketch reductions
+for XOR and modular updates, with $O(b)$ bits in the binary case.
+We follow their transcript conditioning and convolution
+argument \cite[Lemma 2.3 and Claim 2.4]{hly}, using a simultaneous test
+of parity signs in place of their appeal to Chang's lemma.
+Their conference version~\cite[Theorems 8 and 12]{ccc} also treats
+three players with polynomial space overhead and constant additive loss.
+At width exactly $b$ bits we give a guarantee at every vector after
+a number of whole masks independent of dimension. We make no priority
+claim for combining these ideas.
+
+\section{The experiment}\label{experiment}
+
+Let $G$ be a finite group, $Y$ a nonempty finite answer set and $W\ge1$.
+Draw $X_0,A_1,\ldots,A_{k+1}$ independently and uniformly from $G$.
+Write $X_i=A_i X_{i-1}$ and $T=k+1$. A deterministic tracker uses states
+in $[W]=\{1,\ldots,W\}$ and tables
+\[
+ S_0=e(X_0),\qquad S_i=u_i(S_{i-1},A_i)\quad(1\le i\le k),
+ \qquad Y_{\rm out}=r(S_k,A_T).
+\]
+The free read sees the last multiplier. An independent seed selects the
+horizon-dependent tables, including any fresh coins. Only $S_i$ carries
+history forward, and it need not be a function of $X_i$.
+
+\section{One simulation for all final products}
+
+Write $P(t,y)=\Pr(Y_{\rm out}=y\mid X_T=t)$ and
+$d(P,Q)=\max_t\frac12\sum_y|P(t,y)-Q(t,y)|$.
+A sketch chooses a subgroup $J\le G$ of index at most $W$ and a decoder
+$f:G/J\to Y$. It outputs $f(tJ)$. A public mixture $Q$ draws $(J,f)$
+independently of the inputs. Each draw fits the budget since a multiplier
+$a$ sends $xJ$ to $(ax)J$. The seed specifying the tables is free on both
+sides of the comparison.
+
+\begin{thm}[Conditional simulation]\label{main}
+Put $D=6W$. For $k\ge1$ and every tracker there exists a public mixture
+$Q$ of sketches of index at most $W$ such that
+\begin{equation}\label{entropy}
+ d(P,Q)\le \min\left\{1,\ 2D\sqrt{\frac{(W+1)\log W}{2k}}\right\}.
+\end{equation}
+For every $k\ge0$ there is also a decomposition, possibly with a different
+mixture $Q$, into that mixture and a channel $R$,
+\begin{equation}\label{split}
+ P=(1-\delta)Q+\delta R,\qquad
+ 0\le\delta\le\min\{1,\sqrt W\,\lambda^k\},\qquad
+ \lambda=1-\frac{1}{128D^2(W+1)^2}.
+\end{equation}
+In particular $d(P,Q)\le\delta$ in \eqref{split}.
+\end{thm}
+
+The equality in \eqref{split} holds entry by entry. When $\delta<1$,
+an answer impossible at $t$ remains impossible for every positive-weight
+sketch at $t$. This will matter when an incorrect answer is forbidden.
+Neither conclusion compares individual histories or describes the
+tracker's internal state path.
+
+\subsection{Why the last multiplier matters}
+
+Fix the tables. At a cut just after update $i$, let
+$E_s(x)=\Pr(S_i=s\mid X_i=x)$. Write $\tau_g f(x)=f(g^{-1}x)$.
+At an ordinary update and at the final read, respectively, the rules are
+\begin{align}
+ E'_j(x)&=\E_g\sum_s\ind_{\{u(s,g)=j\}}\,\tau_g E_s(x),\label{step}\\
+ P(t,y)&=\E_x\sum_s E_s(x)\ind_{\{r(s,tx^{-1})=y\}}.\label{read}
+\end{align}
+Here $\E$ denotes a uniform average. Indeed the preceding product $x$ is
+uniform even given $t$, and the multiplier is then forced to be $tx^{-1}$.
+
+Call a column \emph{packed} if it is a sum of nonnegative functions, each
+constant on sets $Kx$ for some subgroup of index at most $W$. The subgroup
+can vary between summands. Translation conjugates the subgroup, so
+\eqref{step} preserves packing.
+
+Split each invariant summand into pieces supported on separate orbits $Kx$.
+A piece on one such orbit contributes to \eqref{read} by averaging the
+decoder over multipliers in $tx^{-1}K$. This coset is determined by
+$tJ$ for $J=x^{-1}Kx$. Choose a representative of $tx^{-1}K$ and
+multiply it on the right by a public uniform element of $K$. This gives
+exactly the desired law. The weight of the piece is its mass under the
+uniform measure, independent of $t$. Thus packed columns with total
+average mass one yield a public mixture, even if their individual row
+sums differ from one.
+
+\subsection{A cut with little information loss}
+
+\noindent\emph{Proof of Theorem~\ref{main}.} We first prove \eqref{entropy}. All logarithms are natural. Write $m_s=\E_x E_s(x)$
+and $p_s=E_s/m_s$ for positive masses, using density one otherwise.
+These are densities of the product conditional on the state. Use primes
+for the next cut and define
+\[
+ c_s=\E_g \TV(\tau_g p_s,p'_{u(s,g)})^2,\qquad
+ \TV(p,q)=\tfrac12\E_x|p(x)-q(x)|.
+\]
+Given the old state and $g$, the new product has density $\tau_g p_s$.
+Grouping these densities by the new state shows that the drop in mutual
+information between product and state is the average relative entropy
+from $\tau_g p_s$ to $p'_{u(s,g)}$. By Pinsker's inequality it is at least
+$2\sum_s m_s c_s$. Information starts at most $\log W$ and stays
+nonnegative. At some update $\sum_s m_s c_s\le\log W/(2k)$.
+
+Fix $s$ there and set $a_s=\sqrt{(W+1)c_s}$. The fraction of multipliers
+whose distance exceeds $a_s$ is strictly less than $1/(W+1)$, by summing
+their squared distances (and directly when $c_s=0$). Some destination
+therefore receives a set $B$ of more than $|G|/(W+1)$ good multipliers.
+Fix $h\in B$. Every $h^{-1}g$ with $g\in B$ moves $p_s$ by at most $2a_s$.
+
+\paragraph{The diameter argument.}
+For any translation-invariant distance on functions, the displacement
+of a fixed function is symmetric under inversion and subadditive under
+multiplication. If a set of density greater than $1/(W+1)$ moves it by
+at most $r$, the subgroup generated has index at most $W$ and moves it
+by at most $Dr$. Indeed, along a word exceeding $6Wr$ one could choose
+prefixes with displacements in $[6ir,6ir+r]$ for $0\le i\le W$.
+Their translates of the set would be disjoint, which is impossible.
+For $r=0$ use the stabilizer directly.
+
+Average $p_s$ over the subgroup generated by $h^{-1}B$. The result is
+invariant and within $2Da_s$ in TV. Restoring the masses and applying
+Cauchy--Schwarz gives average half-$\ell_1$ error at most
+$2D\sqrt{(W+1)\log W/(2k)}$. Equation~\eqref{step} contracts this error
+and \eqref{read} bounds each row by it. Mixing over seeds proves
+\eqref{entropy}.
+
+\subsection{An exponential bound by subtraction}
+
+To obtain \eqref{split} we need a packed array \emph{below} the true array.
+Keep the packed portion through each update and measure the remainder
+by the sum of its column norms, with $\|f\|_2^2=\E_x f(x)^2$. Initially
+this sum is at most $\sqrt W$ by Cauchy--Schwarz, since the initial
+columns are indicators partitioning $G$. We show how to reduce the sum
+by a factor of $\lambda$ in one update.
+
+Normalize one nonzero residual column $f$ to unit norm. Let $v(g)$ be
+its destination under multiplier $g$, and put
+$B_j=\E_g\ind_{\{v(g)=j\}}\tau_g f$. If $\sum_j\|B_j\|_2\le\lambda$,
+nothing needs to be subtracted. Otherwise set $z_j=B_j/\|B_j\|_2$,
+using zero for empty destinations. Expanding the square gives
+\[
+ \E_g\|\tau_g f-z_{v(g)}\|_2^2
+ \le 2\Big(1-\sum_j\|B_j\|_2\Big)<2(1-\lambda).
+\]
+As before, one destination contains a set $B$ of density greater than
+$1/(W+1)$ within distance $\eta=1/(8D\sqrt{W+1})$ of its $z_j$.
+Fix $h\in B$. Average $\tau_h f$ over the subgroup generated by $Bh^{-1}$
+to obtain $w$. The diameter argument gives
+$\|\tau_h f-w\|_2\le 2D\eta$.
+
+Here density pays a second time. At fixed $x$, the difference between
+$u(x)=\E_{g\in B}\tau_g f(x)$ and $w(x)$ is the average of
+$\tau_h f-w$ at the distinct points $hg^{-1}x$. Hence
+\[
+ |u(x)-w(x)|\le \sqrt{W+1}\,\|\tau_h f-w\|_2\le 1/4.
+\]
+The invariant function $(w-1/4)_+$ lies below $u$ with pointwise remainder at
+most $1/2$. Subtract it weighted by the density of $B$ from that
+destination. The triangle inequality now charges at most
+$1-|B|/(2|G|)\le\lambda$ for the column. Rescale, sum over sources
+and iterate. The average residual mass is at most its norm sum.
+By \eqref{read} this mass is the same in every output row. Normalizing
+the two parts gives \eqref{split}, with arbitrary unused components at
+zero weight. Averaging over seeds retains the bound by weighting each
+part by its mass. The subtraction saves order $1/W$ or more.
+The weaker rate comes from requiring $2(1-\lambda)=\eta^2/(W+1)$
+in the exceptional-set estimate. \hfill$\square$
+
+\section{Optimal decisions}\label{decisions}
+
+Let $\ell:G\times Y\to[0,1]$ be a loss. Write $R_k$ for the infimum of
+$\E_t\sum_y P(t,y)\ell(t,y)$ over trackers, and $R_*$ for the minimum
+over single sketches. Equivalently, optimizing the decoder separately
+on each coset gives
+\[
+ R_*=\min_{[G:J]\le W}\ \E_{C\in G/J}\min_{y\in Y}\E_{t\in C}\ell(t,y).
+\]
+
+\begin{thm}[Long-run risk]\label{risk}
+Every sketch is attainable at every horizon. A minimizing sketch exists,
+and for all $k\ge0$,
+\[
+ R_*-\sqrt W\,\lambda^k\le R_k\le R_*,
+ \qquad \lim_{k\to\infty} R_k=R_*.
+\]
+\end{thm}
+\begin{proof}
+Track the coset and decode after the last multiplication. This gives the
+upper bound, and there are only finitely many decoded sketches. In
+\eqref{split} the mixture has risk at least $R_*$ and the residual has
+nonnegative risk. Use $R_*\le1$ and $0\le\lambda<1$.
+\end{proof}
+
+Thus one may choose the subgroup for the loss, once for all horizons.
+For any finite real loss table, the convention is to subtract its minimum
+and divide by its range before applying the theorem, then restore the
+original units. Constant losses need no comparison.
+
+\paragraph{Prose corollary (not formalized).}
+Keep the uniform start. Suppose the increments are i.i.d.\ with law
+$\mu$ and their product laws $\mu^{*m}$ converge to uniform. Then the
+same limiting average risk $R_*$ holds with individual increments as
+inputs. To see this, fix $T$ and divide a long stream into $T$ consecutive
+blocks of nearly equal lengths. Conditional on the block products, sample
+each block independently from its conditional law, using fresh coins.
+These samples can be chosen as random tables indexed by the product,
+with arbitrary entries on impossible products. Compose the original
+updates within each block and include the original read in the last
+one. This is a width-$W$ tracker on block products with exactly the
+original average risk under their actual laws. Replacing those laws by
+uniform ones changes risk by at most the sum of their TV distances to
+uniform, which tends to zero for fixed $T$. This gives a lower limit
+at least $R_{T-1}$ for each $T$. Now let $T$ grow. A coset tracker
+still achieves $R_*$ since the final product remains uniform.
+
+\newpage
+\section{Binary vectors}\label{binary}
+
+Take $G=\F^n$, write the operation as XOR, and set $W=2^b$.
+A linear sketch reports $f(Lt)$ for a linear map $L:\F^n\to\F^b$.
+The $b$ outputs may include zero padding. Any subgroup of index at most
+$2^b$ is the kernel of such a map, so the issue is how many masks it takes
+to reach a given accuracy. One mask is an entire independent uniform
+vector. The input dimension does not enter the following bounds.
+
+\begin{thm}[Linear simulation]\label{cube}
+For $k\ge1$ there exists a public mixture of linear sketches using exactly $b$ bits such that
+\begin{equation}\label{lin}
+ d(P,Q)\le\min\{1,\ 6(b+1)\sqrt{b\log 2/k}\}.
+\end{equation}
+For $k\ge0$, the decomposition in \eqref{split} holds with linear sketches and with the
+bound on $\delta$ replaced by $\min\{1,C_b(k)\}$, where
+\[
+ \beta=\frac{2}{3(b+1)},\qquad
+ C_b(k)=\frac{8\cdot 2^b}{3}e^{2\beta}
+ \left(1-\frac{1-e^{-\beta}}4\right)^k.
+\]
+In particular, one can take $\delta\le\epsilon$ whenever
+$0<\epsilon\le1$ and $k\ge12(b+1)(b+3+\log(1/\epsilon))$.
+For $\gamma>0$, $k\ge1$ and $k\ge36(b+1)^2 b\log 2/\gamma^2$, one
+mixture works for every unit-interval loss and every $a$. If the tracker
+has expected loss at most $a$ conditional on each $t$, the mixture has
+expected loss at most $a+\gamma$ at each $t$.
+\end{thm}
+
+\paragraph{Proof.}
+Fix the seed and a positive-probability state path through $k$ masks.
+It specifies a cell for the start and one for each mask, since each
+transition has fixed endpoints. This event is a Cartesian product.
+The inputs remain independent, each uniform on its cell. Their sum has
+density given by convolution relative to uniform measure. As in
+\cite[\S2]{hly}, its Fourier coefficient at $v$ is the product of
+$\phi_A(v)=\E_{a\in A}(-1)^{v\cdot a}$ over these cells $A$, by independence.
+
+Call a mask cell good if its uniform mass is at least $3/(4\cdot2^b)$.
+At every state the probability of a good cell is at least $1/4$.
+Under its conditional law any prescribed signs of $b+1$ independent
+parities have joint probability at most $2/3$, since a joint sign pattern occupies a
+$2^{-(b+1)}$ fraction of the cube. Take the majority signs.
+By the union bound the sum of the mismatch probabilities is at least
+$1/3$, so the product of the absolute biases is at most $e^{-2/3}$.
+
+With $m\ge2$ good mask cells, reserve two, $A,A'$ of densities
+$\alpha,\alpha'$. Let $U$ be the span of frequencies whose absolute
+bias product on the other $m-2$ good cells exceeds $e^{-\beta(m-2)}$.
+If $b+1$ such frequencies were independent, their combined product
+would exceed $e^{-\beta(m-2)(b+1)}=e^{-2(m-2)/3}$, contradicting the
+sign test multiplied over cells. Thus $\dim U\le b$.
+
+Project the density onto frequencies in $U$. By Cauchy--Schwarz and
+Parseval applied to the two normalized indicators,
+\[
+ \sum_v|\phi_A(v)\phi_{A'}(v)|\le(\alpha\alpha')^{-1/2}\le4\cdot2^b/3.
+\]
+Outside $U$ the other good cells supply the threshold factor and
+all remaining biases have modulus at most one. Fourier inversion bounds
+the pointwise error by $E=(4\cdot2^b/3)e^{-\beta(m-2)}$. Subtract $E$
+from the projection and take the positive part. This stays below the
+true density and depends only on the basis parities of $U$, so it is
+constant on cosets of $U^\perp$ and packed. Missing mass is at most
+$2E$, also valid for the zero minorant when $m<2$.
+
+Average over paths. Each step discounts the conditional expectation
+of $e^{-\beta m}$ by a factor at most $1-(1-e^{-\beta})/4$. This yields
+$C_b(k)$ and the last read gives the split. Mix over seeds as before. Since $1-e^{-\beta}\ge\beta/2$ for $0\le\beta\le1$, the estimate
+$C_b(k)\le\exp(b+3-k/(12(b+1)))$ gives the threshold.
+Substituting $r=6(b+1)\sqrt{b\log 2/k}$ into the threshold for
+$0<r\le1$ works because
+$(b+3+\log(1/r))r^2\le b+3\le3(b+1)b\log 2$ for $b\ge1$. One state gives exact simulation.
+Finally, a unit-interval loss changes by at most the TV distance
+between the two answer laws at each vector. \hfill$\square$
+
+\section{When the state is a witness}
+
+Let $G$ act transitively on a finite set $X$. Start with a uniform point,
+observe it, then observe the same $k+1$ multipliers as in
+Section~\ref{experiment}. The target is the moving point. Fix a base
+point $o$. A lift of $x$ is any $g$ with $go=x$. All such lifts form
+one coset of $H=\{h:ho=o\}$. A tracker can choose a lift once and
+subsequently follow a coset of that lift, possibly for a different
+subgroup $J$. In general the current point alone does not determine
+which $J$-coset the tracker holds.
+
+\begin{prop}[Average risk under a transitive action]\label{action}
+For a loss $\ell:X\times Y\to\mathbb R$, let $V_k$ be the infimum
+of average risk over deterministic trackers initialized from the point.
+At each horizon,
+\[
+ V_k=R_k(\widetilde\ell),\qquad \widetilde\ell(g,y)=\ell(go,y),
+\]
+where the group optimum on the right allows independent randomization.
+For losses in $[0,1]$, $V_k$ tends to $R_*(\widetilde\ell)$.
+\end{prop}
+
+\begin{proof}
+A group tracker can always initialize from $go$, giving one inequality.
+In the other direction choose a section $s(x)o=x$. For uniform $x$ and
+independent uniform $h\in H$, $s(x)h$ is uniform on $G$. Multiplication
+by $a$ carries a uniform lift of $x$ to a uniform lift of $ax$.
+Initializing a group tracker at $s(x)h$ therefore reproduces its average
+risk. This procedure averages over $h$ and the original seed. Each
+fixed choice is a deterministic tracker initialized from the point and
+so costs at least $V_k$. Apply Theorem~\ref{risk} for the limit.
+\end{proof}
+
+\begin{prop}[A member of a moving pair]\label{pair}
+Let the symmetric group on five names act on unordered pairs of
+distinct names. Five states suffice to output a member after every
+finite sequence of permutations. Suppose a statistic $q$
+with fewer than ten values admits maps $u_g$ satisfying
+$q(gp)=u_g(q(p))$ for every pair $p$ and permutation $g$. Then $q$ is
+constant and no decoder of it can always name a member.
+\end{prop}
+
+\begin{proof}
+Store one member and apply each permutation to it. For the converse,
+two distinct pairs share a value. Equality of values is preserved by
+all permutations, hence holds for every two pairs with the same
+intersection size as this collision. If the collision is between
+disjoint pairs, two intersecting distinct pairs also agree by comparison
+with the pair outside their union. Agreement for intersecting pairs
+then connects any two pairs. A constant answer fails on a pair omitting it.
+\end{proof}
+
+For instance, take the base pair $\{1,2\}$. A lift $g$ selects the
+witness $g(1)$, represented by the coset of the stabilizer of $1$.
+Exchanging the two names in the lift changes the witness while
+preserving the pair.
+\paragraph{Optimality (prose only).}
+With at least one stored update before the free read, five states are
+necessary. Fix a seed correct on every input, possible for zero error
+since there are finitely many histories at a fixed horizon. With fewer
+states two initial pairs collide. They must intersect, since identity
+continuations require a common answer. Their unique common name can
+move to any of five names under the first permutation. With identities
+thereafter the state after that update must force the corresponding
+answer, requiring five distinct states. With only a free read, four
+names meet every pair and the reader can permute a stored member directly.
+
+\section{Named switches}
+
+We use the fair coordinate flips of Kannan et al.~\cite[\S5.1, Model 1]{kmsy}
+in repeated sweeps. We seek exact limiting scores and finite-horizon
+bounds at fixed memory. A uniform word of $n$ bits is shown once. In each of $k+1$ sweeps we
+visit the coordinates in order. A fresh independent fair bit says
+whether to flip the named coordinate. Memory is limited to $b$ bits
+between \emph{all} operations, including the gap between the last flip
+and the query. The query asks for the tally (the number of ones) or
+for a coordinate chosen uniformly and independently after the sweeps.
+A safe rule may request a lookup. Every answer it gives without one
+must be correct on every history and query. Coverage is the probability
+of answering without a lookup.
+
+\begin{thm}[Switch laws]\label{switch}
+Fix $0\le b\le n$ and take $n>0$ for coordinate queries. As $k\to\infty$,
+the optimal average scores converge to the following values.
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Objective & Limit\\
+\midrule
+Minimum mean squared error of a real tally estimate & $(n-b)/4$\\
+Minimum error probability for a named bit & $(n-b)/(2n)$\\
+Minimum safe lookup probability for a named bit & $1-b/n$\\
+Maximum safe tally coverage, $2b<n$ & $0$\\
+Maximum safe tally coverage, $2b\ge n$ & $2^{b-n}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each listed value is attainable at every horizon. Put
+$\rho=\min\{1,C_b(k)\}$. For a listed minimum $v$ every score is
+at least $(1-\rho)v$, and for a listed maximum $v$ every safe coverage
+is at most $(1-\rho)v+\rho$. For arbitrary $b$ and every $k\ge0$,
+safe tally coverage one is attainable exactly when $b\ge n$.
+\end{thm}
+
+\paragraph{From flips to linear measurements.}
+Compose each sweep's bit updates to make one whole-mask table.
+The free read on the last mask computes the stored state before the
+query. Thus \eqref{lin} holds for the conditional law of this state
+when $k\ge1$. Conversely any $b$-bit linear measurement can be maintained
+one operation at a time by adding the corresponding matrix column
+when a flip occurs.
+
+For the score bounds, apply the split in Theorem~\ref{cube} to the
+stored state, leaving the query decoder unchanged. If $\delta<1$, every
+positive-weight sketch at a word produces a state occurring on some
+history ending there. Hence the entire vector of possible query answers
+is compatible with that history. Safety passes to each sketch.
+Bound residual loss below by zero and coverage above by one.
+Only the state needs a finite alphabet, so real estimates are allowed.
+Mixing cannot improve average optima, and each positive-weight component
+of a safe mixture must be safe.
+
+
+\paragraph{Which bits are visible?}
+Two static comparisons have precedents. The same information set
+in Cung et al.~\cite[Theorem 2]{cgt} dominates a binary sketch for each
+coordinate, giving both error and safe lookup comparisons by simulating
+the decoder. The Fourier projection of Yaroslavtsev and
+Zhou~\cite[Proposition 2.6]{yz} applies to squared error since the tally
+has only constant and singleton modes. Here we transfer these optima
+to causal trackers and count the fibers allowing exact certification.
+
+For a linear measurement $L$ let $K=\ker L$. A coordinate is visible
+if it vanishes as a functional on $K$. At most $b$ are visible, since
+they factor through $L$ and are linearly independent. Each hidden bit
+is fair conditional on $Lt$, by translation by a kernel vector flipping
+it. It costs error $1/2$ or a mandatory lookup when queried. For the
+tally the best estimate is the visible count plus half the number of
+hidden bits. Its mean squared error is one quarter per hidden bit,
+since the bits are independent \emph{before} conditioning. Keeping $b$
+individual coordinates attains all three minima.
+
+\paragraph{When can a tally be certified?}
+On a fiber $t+K$ the tally is
+\[
+ \frac n2-\frac12\sum_i(-1)^{t_i}(-1)^{z_i},\qquad z\in K.
+\]
+Group coordinates by their restrictions $z\mapsto z_i$ to $K$. For the
+tally to be constant, character orthogonality forces the signs
+$(-1)^{t_i}$ in every nonzero class to sum to zero. There are at least
+$n-b$ nonzero classes, since one representative from each, together
+with $Lt$, determines $t$. Each class needs at least two coordinates
+for balance. This rules out any certified fiber if $2b<n$.
+Moreover, outside the chosen representatives the bits determine the
+remaining signs on any certified word. At most $2^b$ words qualify.
+
+When $2b\ge n$, store the parities of $n-b$ disjoint pairs and the
+$2b-n$ unpaired bits. Answer if all pairs have odd parity. Each then
+contributes one, and the event has probability $2^{b-n}$. This includes
+the boundary $2b=n$. Together with $\rho\to0$ this proves the limits.
+
+\paragraph{Full coverage.}
+Every history has positive probability. If two initial words share a
+state, use the first word as the first mask and zeros thereafter. One
+final tally is zero and the other positive. Thus full coverage requires
+an injective initial encoding. Storing the word suffices. \hfill$\square$
+
+An announced signed change lets $n+1$ states update the tally by addition,
+but depends on the word and so falls outside Theorem~\ref{main}.
+
+\section{What survives the updates}
+
+Theorems~\ref{main}--\ref{cube} reduce terminal decisions to cosets and,
+on the cube, to linear measurements. Proposition~\ref{action} and
+Proposition~\ref{pair} explain why the useful coset can encode a witness.
+Theorem~\ref{switch} shows how the question changes the measurement.
+Individual bits attain the best squared error, while pairs certify an
+exact tally at the half-memory threshold.
+
+\newpage
+\subsection*{Open problems}
+
+What is the sharp horizon as a function of width and error tolerance
+for uniform row approximation and for the positive decomposition?
+Can matching lower bounds be attained on the same groups?
+
+How do these bounds change for nonuniform increments with a given
+mixing time, or when the tracker sees noisy multipliers?
+
+\renewcommand{\baselinestretch}{1}\normalsize
+\section*{Verification}
+
+\paragraph{Methods and verification.}
+AI systems assisted with search, checking arguments and the Lean
+formalization. The author directed the work and made the decisions.
+Trust in the formal results reduces to the definitions and the Lean
+kernel. The i.i.d.\ corollary and five-state necessity argument are prose only.
+
+\begin{center}
+\small
+\captionsetup{hypcap=false}
+\captionof{table}{Lean declarations by namespace and result.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\multicolumn{2}{@{}l}{\scope{GroupTracking.Tracking}}\\
+\midrule
+Theorem~\ref{main}, TV & \decl{coset_tv}, \decl{coset_tv_of_contamination}\\
+Information and repair & \decl{exists_small_update}, \decl{boundary_repair}, \decl{finish_mixture}\\
+Theorem~\ref{cube} and stored state & \decl{linear_tv}, \decl{linear_score}, \decl{causal_state_tv}\\
+Proposition~\ref{action}, lifts & \decl{uniform_lift}, \decl{lift_update}, \decl{risk_uniform_lift}\\
+Optimum and limit & \decl{action_optimum}, \decl{action_limit}\\
+Proposition~\ref{pair} & \decl{five_states}, \decl{five_states_run}\\
+Quotient obstruction & \decl{quotient_constant}, \decl{no_decoder}\\
+\midrule
+\multicolumn{2}{@{}l}{\scope{GroupTracking.Contraction}}\\
+\midrule
+Theorem~\ref{main}, split & \decl{coset_contamination}, \decl{group_iteration}, \decl{diameter}\\
+Theorem~\ref{risk}, attainment & \decl{sketch_min}, \decl{sketch_attainable}\\
+Risk and limit & \decl{risk_bounds}, \decl{limiting_risk}\\
+Theorem~\ref{cube}, spectrum & \decl{dense_product}, \decl{path_pack}, \decl{sketch_linear}\\
+Mask bounds & \decl{linear_contamination}, \decl{cubeCap_le_exp}, \decl{linear_mask_threshold}\\
+\midrule
+\multicolumn{2}{@{}l}{\scope{GroupTracking.Switches}}\\
+\midrule
+Theorem~\ref{switch}, timing & \decl{sweeps_to_controlled}, \decl{linear_to_sweeps}, \decl{causal_loss_lower}\\
+Independent seeds & \decl{seed_inf}, \decl{seed_sup}, \decl{safe_positive_seed}\\
+Squared error & \decl{squared_tally_bounds}, \decl{squared_tally_limit}\\
+Named bit & \decl{named_error_bounds}, \decl{named_error_limit}\\
+Safe lookup & \decl{named_lookup_bounds}, \decl{named_lookup_limit}\\
+Safe tally & \decl{tally_coverage_bounds}, \decl{tally_coverage_limit}\\
+Balance and pairing & \decl{linear_tally_bound}, \decl{linear_tally_attained}\\
+Full coverage and signal & \decl{full_tally_iff}, \decl{anonymous_count_update}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\begin{small}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{barr} D. A. Barrington. Bounded-width polynomial-size branching programs recognize exactly those languages in NC$^1$. \href{https://doi.org/10.1016/0022-0000(89)90037-8}{JCSS 38, 1989}.
+\bibitem{cgt} R. D. H. Cung, A. Girish and E. Telatar. On the optimality of truncation among binary linear sketches. \arxiv{2611.03979}, 2026.
+\bibitem{grazzi} R. Grazzi, J. Siems, A. Zela, J. K. H. Franke, F. Hutter and M. Pontil. Unlocking state-tracking in linear RNNs through negative eigenvalues. \arxiv{2411.12537}, 2024.
+\bibitem{hc} M. E. Hellman and T. M. Cover. Learning with finite memory. \href{https://doi.org/10.1214/aoms/1177696958}{Ann. Math. Statist. 41, 1970}.
+\bibitem{hly} K. Hosseini, S. Lovett and G. Yaroslavtsev.
+Optimality of linear sketching under modular updates. \arxiv{1809.09063}, 2018.
+\bibitem{ccc} K. Hosseini, S. Lovett and G. Yaroslavtsev. Optimality of linear sketching under modular updates. \href{https://doi.org/10.4230/LIPIcs.CCC.2019.13}{CCC 2019, LIPIcs 137, Article 13}.
+\bibitem{kmsy} S. Kannan, E. Mossel, S. Sanyal and G. Yaroslavtsev.
+Linear sketching over $\F$. \href{https://doi.org/10.4230/LIPIcs.CCC.2018.8}{CCC 2018, LIPIcs 102, 8:1--8:37}.
+\bibitem{liu} B. Liu, J. T. Ash, S. Goel, A. Krishnamurthy and C. Zhang. Transformers learn shortcuts to automata. \arxiv{2210.10749}, 2022.
+\bibitem{lohrey} M. Lohrey, L. L\"uck, A. Thumm and J. Xochitemol. Streaming algorithms for groups and semigroups. \arxiv{2202.04060}, 2022.
+\bibitem{merrill} W. Merrill, J. Petty and A. Sabharwal. The illusion of state in state-space models. ICML 2024. \arxiv{2404.08819}.
+\bibitem{sk} M. Shakerinava, B. Khavari, S. Ravanbakhsh and S. Chandar.
+The expressive limits of diagonal SSMs for state-tracking. ICLR 2026. \arxiv{2603.01959}.
+\bibitem{sd} A. N. Shikder, R. Dey, J. Min\'a\v{c} and L. E. Muller.
+Symmetry in time: a representation theory of linear recurrent memory. \arxiv{2611.17162}, 2026.
+\bibitem{yz} G. Yaroslavtsev and S. Zhou. Approximate $\F$-sketching of valuation functions. RANDOM 2019. \arxiv{1907.00524}.
+\bibitem{zl} Z. Zhang and Y. Li.
+Tracking states or tracking cosets? An algebraic account of learned state tracking.
+\arxiv{2609.29951}, 2026.
+\end{thebibliography}
+\end{small}
+\end{document}
