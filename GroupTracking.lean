@@ -23,7 +23,7 @@ public import GroupTracking.Tracking.Variation
 public import GroupTracking.Tracking.Witness
 
 /-!
-# Information and action
+# Group tracking
 
 ## Group products
 

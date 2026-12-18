@@ -195,7 +195,7 @@ theorem column_contract (hW : 0 < W) (v : G → Fin W) {f : G → ℝ} (hf : ∀
   · simp_rw [bucket_recover v f, ← mul_sub, rms_mul _ hn, ← mul_sum]
     exact (mul_le_mul_of_nonneg_left hr hn).trans_eq (mul_comm _ _)
 
-variable {E c : Kernel G (Fin W)}
+variable {E c : CondKernel G (Fin W)}
 
 private theorem step_packed (hc : Fits W E c) (u : Fin W → G → Fin W) (j : Fin W) :
     Packed W (fun x ↦ step u c x j) := by
@@ -204,7 +204,7 @@ private theorem step_packed (hc : Fits W E c) (u : Fin W → G → Fin W) (j : F
   exact Packed.sum univ (fun s ↦ Column.route (u s) (fun g ↦
     tr g (fun x ↦ c x s)) j) fun s _ ↦ Column.route_packed _ ((hc s).1.translate) _
 
-private theorem residual_step (E c : Kernel G (Fin W)) (u : Fin W → G → Fin W)
+private theorem residual_step (E c : CondKernel G (Fin W)) (u : Fin W → G → Fin W)
     (p : Fin W → Fin W → G → ℝ) (x : G) (j : Fin W) :
     step u E x j - (step u c x j + ∑ s, p s j x) =
       ∑ s, (bucket (u s) (fun y ↦ E y s - c y s) j x - p s j x) := by
@@ -245,7 +245,7 @@ private theorem initial_norm (f : G → Fin W) :
   simpa [rms_sq, ← expect_sum_comm, pureKernel, ite_pow] using hs
 
 omit [Group G] in
-private theorem mass_le (E c : Kernel G (Fin W)) :
+private theorem mass_le (E c : CondKernel G (Fin W)) :
     remMass E c ≤ potential E c := by
   exact sum_le_sum fun s _ ↦ expect_le_rms (fun x ↦ E x s - c x s)
 

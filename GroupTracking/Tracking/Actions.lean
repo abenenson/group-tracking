@@ -139,7 +139,7 @@ by a common lower bound on the finite loss table. -/
 theorem action_bounds (o : X) (hW : 0 < W) (k : ℕ) (ℓ : X → Y → ℝ) :
     let S := {v | ∃ C : Tables G Y W, (∀ g h, g • o = h • o → C.init g = C.init h) ∧
       v = risk (fun g ↦ ℓ (g • o)) (terminal C k)}
-    let T := {v | ∃ P : Kernel G Y, Controlled W k P ∧ v = risk (fun g ↦ ℓ (g • o)) P}
+    let T := {v | ∃ P : CondKernel G Y, Controlled W k P ∧ v = risk (fun g ↦ ℓ (g • o)) P}
     S.Nonempty ∧ T.Nonempty ∧ ∃ m, m ∈ lowerBounds S ∧ m ∈ lowerBounds T := by
   intro S T
   have hsub : S ⊆ T := by
@@ -181,7 +181,7 @@ theorem action_optimum (o : X) (hW : 0 < W) (k : ℕ) (ℓ : X → Y → ℝ) :
   apply le_antisymm
   · refine le_csInf ht ?_
     rintro v ⟨P, hp, rfl⟩
-    have hconv : Convex ℝ {A : Kernel G Y | sInf S ≤ risk L A} := by
+    have hconv : Convex ℝ {A : CondKernel G Y | sInf S ≤ risk L A} := by
       intro A ha B hb a b h₁ h₂ hab
       change sInf S ≤ risk L (a • A + b • B)
       have he : risk L (a • A + b • B) = a * risk L A + b * risk L B := by

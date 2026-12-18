@@ -89,7 +89,7 @@ def onTape [Fintype Q] [Nonempty Q] (p : Cube n → Masks n k → Q → A)
 
 /-- Conditional law of the stored state given the final word. Every mask
 sequence has exactly one initial word giving the specified final word. -/
-def stateKernel (s : Cube n → Masks n k → Fin (2 ^ b)) : Kernel (Cube n) (Fin (2 ^ b)) :=
+def stateKernel (s : Cube n → Masks n k → Fin (2 ^ b)) : CondKernel (Cube n) (Fin (2 ^ b)) :=
   fun t j ↦ 𝔼 u, if s ((∏ i, u i)⁻¹ * t) u = j then (1 : ℝ) else 0
 
 /-- Attainable mean squared errors for arbitrary real estimates of the tally. -/

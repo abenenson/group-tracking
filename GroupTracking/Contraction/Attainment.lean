@@ -93,7 +93,7 @@ theorem sketch_attainable {f : G → Y} (hf : Sketch W f) (n : ℕ) :
 theorem terminal_channel [Fintype Y] (C : Tables G Y W) (n : ℕ) : IsChannel (terminal C n) :=
   finish_channel _ (boundary_channel C n)
 
-theorem Controlled.channel [Fintype Y] {n : ℕ} {P : Kernel G Y}
+theorem Controlled.channel [Fintype Y] {n : ℕ} {P : CondKernel G Y}
     (hp : Controlled W n P) : IsChannel P := by
   apply convexHull_min _ channel_convex hp
   rintro _ ⟨C, rfl⟩
@@ -101,7 +101,7 @@ theorem Controlled.channel [Fintype Y] {n : ℕ} {P : Kernel G Y}
 
 /-- A uniform deterministic packing bound gives one decomposition for each
 public-coin channel. We enlarge every residual to the same clipped cap before mixing. -/
-theorem bound_of_packing [Fintype Y] [Nonempty Y] {n : ℕ} {cap : ℝ} {P : Kernel G Y}
+theorem bound_of_packing [Fintype Y] [Nonempty Y] {n : ℕ} {cap : ℝ} {P : CondKernel G Y}
     (hW : 0 < W) (hp : Controlled W n P)
     (h : ∀ C : Tables G Y W, ∃ c, Fits W (boundary C n) c ∧ remMass (boundary C n) c ≤ cap) :
     ∃ δ ∈ Set.Icc (0:ℝ) (min 1 cap), Split (Sketch W) P δ := by

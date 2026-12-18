@@ -74,7 +74,7 @@ theorem pure_channel [Fintype Y] (f : G → Y) : IsChannel (pureKernel f) := by
   · intro x
     simp [pureKernel]
 
-variable [Fintype G] {E : Kernel G (Fin W)}
+variable [Fintype G] {E : CondKernel G (Fin W)}
 
 theorem step_channel (u : Fin W → G → Fin W) (h : IsChannel E) : IsChannel (step u E) := by
   constructor

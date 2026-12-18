@@ -28,7 +28,7 @@ open scoped BigOperators Classical
 
 variable {G Y : Type} {W : ℕ}
 open Real
-variable [Fintype Y] [Nonempty Y] {b d n : ℕ} {P : Kernel (Cube d) Y}
+variable [Fintype Y] [Nonempty Y] {b d n : ℕ} {P : CondKernel (Cube d) Y}
 
 /-- The decoded sketch has exactly `b` binary output coordinates before readout,
 including possible padding. The cap is independent of the input dimension. -/
@@ -39,32 +39,32 @@ theorem linear_contamination (hP : Controlled (2^b) n P) :
   exact ⟨δ, hd, Q, R, hQ.mono (fun _ hf ↦ sketch_linear hf), hR, he⟩
 
 private theorem factor_bound (b : ℕ) :
-    1 - (1 - exp (-β b))/4 ≤ exp (-(1 / (12*((b:ℝ)+1)))) := by
-  have hb : 0 ≤ β b := by unfold β; positivity
-  have hb1 : β b ≤ 1 := by
-    unfold β
+    1 - (1 - exp (-cubeExponent b))/4 ≤ exp (-(1 / (12*((b:ℝ)+1)))) := by
+  have hb : 0 ≤ cubeExponent b := by unfold cubeExponent; positivity
+  have hb1 : cubeExponent b ≤ 1 := by
+    unfold cubeExponent
     rw [div_le_iff₀ (by positivity)]
     linarith [Nat.cast_nonneg (α := ℝ) b]
-  have he : exp (-β b) ≤ 1 - β b / 2 := by
+  have he : exp (-cubeExponent b) ≤ 1 - cubeExponent b / 2 := by
     rw [Real.exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _), mul_comm _ (exp _)]
     calc
-      (1:ℝ) ≤ (β b + 1) * (1 - β b / 2) := by nlinarith
+      (1:ℝ) ≤ (cubeExponent b + 1) * (1 - cubeExponent b / 2) := by nlinarith
       _ ≤ _ := mul_le_mul_of_nonneg_right (add_one_le_exp _) (by linarith)
-  rw [show 1 / (12*((b:ℝ)+1)) = β b / 8 by unfold β; field_simp; ring]
-  linarith [add_one_le_exp (-(β b / 8))]
+  rw [show 1 / (12*((b:ℝ)+1)) = cubeExponent b / 8 by unfold cubeExponent; field_simp; ring]
+  linarith [add_one_le_exp (-(cubeExponent b / 8))]
 
 /-- A convenient exponential upper bound with all constants explicit. -/
 theorem cubeCap_le_exp (b n : ℕ) :
     cubeCap b n ≤ exp ((b:ℝ) + 3 - n / (12*((b:ℝ)+1))) := by
-  have hb : β b ≤ 2/3 := by
-    unfold β
+  have hb : cubeExponent b ≤ 2/3 := by
+    unfold cubeExponent
     rw [div_le_iff₀ (by positivity)]
     linarith [Nat.cast_nonneg (α := ℝ) b]
   have h1 : (8:ℝ)/3 ≤ exp (5/3) := by linarith [add_one_le_exp (5/3)]
   have h2 : (2:ℝ)^b ≤ exp 1 ^ b :=
     pow_le_pow_left₀ (by norm_num) (by linarith [add_one_le_exp 1]) b
-  have h3 : exp (2*β b) ≤ exp (4/3) := exp_le_exp.mpr (by linarith)
-  have h4 : 0 ≤ 1 - (1 - exp (-β b))/4 := by linarith [exp_pos (-β b)]
+  have h3 : exp (2*cubeExponent b) ≤ exp (4/3) := exp_le_exp.mpr (by linarith)
+  have h4 : 0 ≤ 1 - (1 - exp (-cubeExponent b))/4 := by linarith [exp_pos (-cubeExponent b)]
   unfold cubeCap
   rw [show 8*(2:ℝ)^b/3 = 8/3*2^b by ring]
   calc

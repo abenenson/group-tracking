@@ -22,10 +22,10 @@ open Finset
 open scoped BigOperators Classical
 
 variable {G Y : Type} {W : ℕ}
-variable [Fintype G] [Fintype Y] {P Q : Kernel G Y} {ℓ : G → Y → ℝ}
+variable [Fintype G] [Fintype Y] {P Q : CondKernel G Y} {ℓ : G → Y → ℝ}
 
 /-- Mean loss under a uniform terminal product. -/
-def risk (ℓ : G → Y → ℝ) (P : Kernel G Y) := 𝔼 x, ∑ y, P x y * ℓ x y
+def risk (ℓ : G → Y → ℝ) (P : CondKernel G Y) := 𝔼 x, ∑ y, P x y * ℓ x y
 
 theorem risk_nonneg (hp : IsChannel P) (hℓ : ∀ x y, ℓ x y ∈ Set.Icc (0:ℝ) 1) :
     0 ≤ risk ℓ P :=
@@ -38,13 +38,13 @@ theorem risk_le_one (hp : IsChannel P) (hℓ : ∀ x y, ℓ x y ∈ Set.Icc (0:�
   rw [← hp.2 x]
   exact sum_le_sum fun y _ ↦ mul_le_of_le_one_right (hp.1 x y) (hℓ x y).2
 
-private theorem risk_combine (ℓ : G → Y → ℝ) (a b : ℝ) (P Q : Kernel G Y) :
+private theorem risk_combine (ℓ : G → Y → ℝ) (a b : ℝ) (P Q : CondKernel G Y) :
     risk ℓ (a • P + b • Q) = a * risk ℓ P + b * risk ℓ Q := by
   simp only [risk, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc,
     sum_add_distrib, ← mul_sum, expect_add_distrib, ← mul_expect]
 
 private theorem risk_convex (ℓ : G → Y → ℝ) (v : ℝ) :
-    Convex ℝ {P : Kernel G Y | v ≤ risk ℓ P} := by
+    Convex ℝ {P : CondKernel G Y | v ≤ risk ℓ P} := by
   intro A hA B hB a b ha hb hab
   change v ≤ risk ℓ _
   rw [risk_combine]
@@ -102,7 +102,7 @@ theorem split_risk {δ : ℝ} (hd : 0 ≤ δ) (hs : Split (Sketch W) P δ)
 /-- A uniform bound on the residual controls the whole interval of possible optima. -/
 theorem optimalRisk_bounds [Nonempty Y] (hW : 0 < W) {n : ℕ} {cap : ℝ}
     (hℓ : ∀ x y, ℓ x y ∈ Set.Icc (0:ℝ) 1)
-    (h : ∀ A : Kernel G Y, Controlled W n A →
+    (h : ∀ A : CondKernel G Y, Controlled W n A →
       ∃ δ ∈ Set.Icc (0:ℝ) cap, Split (Sketch W) A δ) :
     sketchRisk W ℓ - cap ≤ optimalRisk W n ℓ ∧ optimalRisk W n ℓ ≤ sketchRisk W ℓ := by
   obtain ⟨f, hf, he⟩ := sketch_min hW ℓ

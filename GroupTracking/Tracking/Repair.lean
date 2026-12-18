@@ -127,7 +127,7 @@ private theorem orbit_average {K : Subgroup G} (hK : K.index ≤ W) {p : G → �
           abs_expect_le univ (fun k : K ↦ tr k.val p x - p x)
       _ ≤ d := expect_le univ_nonempty fun k _ ↦ hd k k.property
 
-private theorem repair_column {E : Kernel G (Fin W)}
+private theorem repair_column {E : CondKernel G (Fin W)}
     (u : Fin W → G → Fin W) (h : IsChannel E) (s : Fin W) :
     ∃ q : G → ℝ, Packed W q ∧ (𝔼 x, q x) = 1 ∧
       columnTV (posterior E s) q ≤
@@ -165,7 +165,7 @@ private theorem repair_column {E : Kernel G (Fin W)}
   rw [mul_assoc, mul_left_comm (2 : ℝ)]
   exact orbit_average hK (posterior_nonneg h s) (expect_posterior E s) hd
 
-private theorem mean_radius {E : Kernel G (Fin W)} (h : IsChannel E)
+private theorem mean_radius {E : CondKernel G (Fin W)} (h : IsChannel E)
     (u : Fin W → G → Fin W) :
     (∑ s, symbolMass E s * Real.sqrt (((W : ℝ)+1) * updateCost u E s)) ≤
       Real.sqrt (((W : ℝ)+1) * ∑ s, symbolMass E s * updateCost u E s) := by
@@ -183,7 +183,7 @@ private theorem mean_radius {E : Kernel G (Fin W)} (h : IsChannel E)
   exact sum_congr rfl fun s _ ↦ mul_left_comm _ _ _
 
 omit [Group G] in
-private theorem weighted_tv {E : Kernel G (Fin W)} (h : IsChannel E) (q : Fin W → G → ℝ) :
+private theorem weighted_tv {E : CondKernel G (Fin W)} (h : IsChannel E) (q : Fin W → G → ℝ) :
     (𝔼 x, ∑ s, |E x s - symbolMass E s * q s x|) / 2 =
       ∑ s, symbolMass E s * columnTV (posterior E s) (q s) := by
   rw [expect_sum_comm, div_eq_mul_inv, sum_mul]
@@ -196,7 +196,7 @@ private theorem weighted_tv {E : Kernel G (Fin W)} (h : IsChannel E) (q : Fin W 
 packed columns with unit average mass and small average total variation error. -/
 theorem boundary_repair {G Y : Type} [Group G] [Fintype G] {W k : ℕ}
     (C : Tables G Y W) (hW : 0 < W) (hk : 0 < k) :
-    ∃ i ≤ k, ∃ E : Kernel G (Fin W), (∀ s, Packed W (fun x ↦ E x s)) ∧
+    ∃ i ≤ k, ∃ E : CondKernel G (Fin W), (∀ s, Packed W (fun x ↦ E x s)) ∧
       (𝔼 x, ∑ s, E x s) = 1 ∧
       (𝔼 x, ∑ s, |boundary C i x s - E x s|) / 2 ≤
         2 * (6 * (W : ℝ)) * Real.sqrt (((W : ℝ)+1) * Real.log W / (2 * (k : ℝ))) := by

@@ -21,10 +21,10 @@ open GroupTracking.Contraction Finset
 open scoped BigOperators
 
 /-- Total variation between two probability rows at the same product. -/
-def rowTV {G Y : Type} [Fintype Y] (P Q : Kernel G Y) (t : G) : ℝ :=
+def rowTV {G Y : Type} [Fintype Y] (P Q : CondKernel G Y) (t : G) : ℝ :=
   (∑ y, |P t y - Q t y|) / 2
 
-variable {G Y : Type} [Fintype Y] {P Q R : Kernel G Y} {W k : ℕ}
+variable {G Y : Type} [Fintype Y] {P Q R : CondKernel G Y} {W k : ℕ}
 
 /-- Probability rows are at most unit distance apart. -/
 theorem rowTV_le_one (hp : IsChannel P) (hq : IsChannel Q) (t : G) :
@@ -66,7 +66,7 @@ theorem coset_tv_of_contamination [Nonempty Y] (hW : 0 < W) (hP : Controlled W k
 
 /-- A packed kernel may have nonconstant row mass. Unit *average* mass is
 enough for the last multiplier to give a public mixture of sketches. -/
-theorem finish_mixture (hW : 0 < W) {E : Kernel G (Fin W)}
+theorem finish_mixture (hW : 0 < W) {E : CondKernel G (Fin W)}
     (hc : ∀ s, Packed W (fun x ↦ E x s)) (hm : (𝔼 x, ∑ s, E x s) = 1)
     (r : Fin W → G → Y) : Mixture (Sketch W) (finish E r) := by
   classical

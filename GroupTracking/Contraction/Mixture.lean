@@ -22,7 +22,7 @@ open Finset
 open scoped BigOperators Classical
 
 variable {G Y : Type} {W : ℕ}
-variable {S : (G → Y) → Prop} {P Q : Kernel G Y} {a b δ : ℝ}
+variable {S : (G → Y) → Prop} {P Q : CondKernel G Y} {a b δ : ℝ}
 
 theorem Mixture.pure {f : G → Y} (h : S f) : Mixture S (pureKernel f) :=
   subset_convexHull ℝ _ ⟨f, h, rfl⟩
@@ -38,7 +38,7 @@ theorem Mixture.mono {U : (G → Y) → Prop} (hp : Mixture S P)
   exact ⟨f, h f hf, rfl⟩
 
 /-- Unnormalized mass with an input-independent public seed. -/
-def Weighted (S : (G → Y) → Prop) (P : Kernel G Y) : Prop :=
+def Weighted (S : (G → Y) → Prop) (P : CondKernel G Y) : Prop :=
   ∃ a : ℝ, 0 ≤ a ∧ ∃ Q, Mixture S Q ∧ ∀ x y, P x y = a * Q x y
 
 namespace Weighted
@@ -68,7 +68,7 @@ theorem add (hp : Weighted S P) (hq : Weighted S Q) : Weighted S (P + Q) := by
   field_simp
 
 theorem sum {ι : Type} (hs : ∃ f, S f) (s : Finset ι)
-    (F : ι → Kernel G Y) (h : ∀ i ∈ s, Weighted S (F i)) :
+    (F : ι → CondKernel G Y) (h : ∀ i ∈ s, Weighted S (F i)) :
     Weighted S (fun x y ↦ ∑ i ∈ s, F i x y) := by
   induction s using Finset.induction_on with
   | empty => simp only [sum_empty]; exact zero hs
@@ -77,7 +77,7 @@ theorem sum {ι : Type} (hs : ∃ f, S f) (s : Finset ι)
     exact (h i (mem_insert_self _ _)).add (ih fun j hj ↦ h j (mem_insert_of_mem hj))
 
 theorem expect {ι : Type} [Fintype ι] (hs : ∃ f, S f)
-    (F : ι → Kernel G Y) (h : ∀ i, Weighted S (F i)) :
+    (F : ι → CondKernel G Y) (h : ∀ i, Weighted S (F i)) :
     Weighted S (fun x y ↦ 𝔼 i, F i x y) := by
   simp only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul]
   exact (sum hs univ F (fun i _ ↦ h i)).scale (inv_nonneg.mpr (Nat.cast_nonneg _))
@@ -86,7 +86,7 @@ end Weighted
 
 variable [Fintype Y]
 
-theorem channel_convex : Convex ℝ {P : Kernel G Y | IsChannel P} := by
+theorem channel_convex : Convex ℝ {P : CondKernel G Y | IsChannel P} := by
   intro P hp Q hq a b ha hb hab
   change IsChannel P at hp
   change IsChannel Q at hq
@@ -133,7 +133,7 @@ theorem Split.enlarge (hp : IsChannel P) {e : ℝ} (hd : 0 ≤ δ) (he : δ ≤ 
     (mul_nonneg hd (hR.1 x y))
 
 theorem split_convex (S : (G → Y) → Prop) (δ : ℝ) :
-    Convex ℝ {P : Kernel G Y | Split S P δ} := by
+    Convex ℝ {P : CondKernel G Y | Split S P δ} := by
   rintro P ⟨A, R, hA, hR, hP⟩ Q ⟨B, T, hB, hT, hQ⟩ a b ha hb hab
   refine ⟨_, a • R + b • T, hA.combine hB ha hb hab, channel_convex hR hT ha hb hab, ?_⟩
   intro x y

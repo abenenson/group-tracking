@@ -33,13 +33,13 @@ variable {d b : ℕ}
 private def biasProd (L : List (Cube d → ℝ)) (y : Bits d) :=
   (L.map fun a ↦ |coeff a y|).prod
 
-private def cutoff (b k : ℕ) := exp (-β b * (k:ℝ))
+private def cutoff (b k : ℕ) := exp (-cubeExponent b * (k:ℝ))
 
 private lemma product_test {L : List (Cube d → ℝ)} (hl : ∀ a ∈ L, Dense b a)
     {y : Fin (b+1) → Bits d} (hy : LinearIndependent (ZMod 2) y) :
     (∏ i, biasProd L (y i)) ≤ cutoff b L.length ^ (b+1) := by
-  have e : exp (-β b) ^ (b+1) = exp (-(2/3)) := by
-    rw [← exp_nat_mul, Nat.cast_succ, β]
+  have e : exp (-cubeExponent b) ^ (b+1) = exp (-(2/3)) := by
+    rw [← exp_nat_mul, Nat.cast_succ, cubeExponent]
     congr 1
     field_simp
   induction L with
@@ -48,7 +48,7 @@ private lemma product_test {L : List (Cube d → ℝ)} (hl : ∀ a ∈ L, Dense 
     have ha := dense_product (hl a (by simp)) hy
     have h := ih fun c hc ↦ hl c (List.mem_cons_of_mem _ hc)
     have fac (i) : biasProd (a::l) (y i) = |coeff a (y i)| * biasProd l (y i) := rfl
-    have eq : cutoff b (a::l).length = exp (-β b) * cutoff b l.length := by
+    have eq : cutoff b (a::l).length = exp (-cubeExponent b) * cutoff b l.length := by
       rw [cutoff, cutoff, List.length_cons, Nat.cast_succ, ← exp_add]
       congr 1
       ring
@@ -187,10 +187,10 @@ private lemma trim {f a c : Cube d → ℝ} {L : List (Cube d → ℝ)}
       _ = _ := by rw [Fintype.expect_const]; unfold η; ring
 
 private lemma small_count (b k : ℕ) (hk : k ≤ 1) :
-    1 ≤ (8*(2:ℝ)^b/3)*exp (2*β b)*exp (-β b * (k:ℝ)) := by
+    1 ≤ (8*(2:ℝ)^b/3)*exp (2*cubeExponent b)*exp (-cubeExponent b * (k:ℝ)) := by
   rw [mul_assoc, ← exp_add]
-  have hp : 0 < β b := by unfold β; positivity
-  have he : 1 ≤ exp (2*β b + -β b * (k:ℝ)) :=
+  have hp : 0 < cubeExponent b := by unfold cubeExponent; positivity
+  have he : 1 ≤ exp (2*cubeExponent b + -cubeExponent b * (k:ℝ)) :=
     one_le_exp_iff.mpr (by nlinarith [show (k:ℝ) ≤ 1 by exact_mod_cast hk])
   exact one_le_mul_of_one_le_of_one_le
     (by linarith [one_le_pow₀ (show (1:ℝ) ≤ 2 by norm_num) (n := b)]) he
@@ -202,7 +202,7 @@ theorem path_pack {b d : ℕ} {f : Cube d → ℝ} (hf : ∀ x, 0 ≤ f x)
     (hm : (𝔼 x, f x) = 1) (L : List (Cube d → ℝ)) (hl : ∀ a ∈ L, Dense b a)
     (hc : ∀ y, |coeff f y| ≤ (L.map fun a ↦ |coeff a y|).prod) :
     ∃ c, Packed (2^b) c ∧ (∀ x, c x ≤ f x) ∧
-      (𝔼 x, (f x - c x)) ≤ (8*(2:ℝ)^b/3)*exp (2*β b)*exp (-β b * (L.length:ℝ)) := by
+      (𝔼 x, (f x - c x)) ≤ (8*(2:ℝ)^b/3)*exp (2*cubeExponent b)*exp (-cubeExponent b * (L.length:ℝ)) := by
   by_cases h : L.length ≤ 1
   · refine ⟨0, .zero, hf, ?_⟩
     simpa only [Pi.zero_apply, sub_zero, hm] using

@@ -23,7 +23,7 @@ open scoped BigOperators Classical
 
 variable {G Y : Type} {W : ℕ}
 open Filter Topology
-variable [Group G] [Fintype G] [Fintype Y] [Nonempty Y] {n : ℕ} {P : Kernel G Y}
+variable [Group G] [Fintype G] [Fintype Y] [Nonempty Y] {n : ℕ} {P : CondKernel G Y}
 
 /-- A public mixture of decoded left cosets with unchanged width accounts for the
 whole output channel except for a common, exponentially small residual weight. -/

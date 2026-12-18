@@ -118,7 +118,7 @@ private theorem boundary_run (C : Tables (Cube n) A W) (t : ℕ)
     exact route (fun m : Fin t → Cube n ↦ run t C.update (C.init ((∏ i, m i)⁻¹ * (g⁻¹ * z))) m)
       (fun s ↦ C.update t s g) j
 
-private theorem finish_step (E : Kernel (Cube n) (Fin W))
+private theorem finish_step (E : CondKernel (Cube n) (Fin W))
     (r : Fin W → Cube n → Fin W) : finish E r = step r E := by
   funext z j
   refine Fintype.expect_equiv ((Equiv.inv (Cube n)).trans (Equiv.mulLeft z)) _ _ fun x ↦ ?_

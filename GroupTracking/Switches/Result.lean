@@ -26,13 +26,13 @@ variable {n b : ℕ}
 /-- The residual weight tends to zero even with no bits of memory. -/
 theorem residual_limit (b : ℕ) :
     Tendsto (fun k ↦ min 1 (cubeCap b k)) atTop (𝓝 0) := by
-  have hb : 0 < β b := by unfold β; positivity
-  have he : Real.exp (-β b) < 1 := Real.exp_lt_one_iff.mpr (neg_neg_of_pos hb)
+  have hb : 0 < cubeExponent b := by unfold cubeExponent; positivity
+  have he : Real.exp (-cubeExponent b) < 1 := Real.exp_lt_one_iff.mpr (neg_neg_of_pos hb)
   have ht := tendsto_pow_atTop_nhds_zero_of_lt_one
-    (show 0 ≤ 1 - (1 - Real.exp (-β b))/4 by linarith [Real.exp_pos (-β b)])
+    (show 0 ≤ 1 - (1 - Real.exp (-cubeExponent b))/4 by linarith [Real.exp_pos (-cubeExponent b)])
     (by linarith)
   have hc : Tendsto (cubeCap b) atTop (𝓝 0) := by
-    have h := ht.const_mul ((8*(2:ℝ)^b/3) * Real.exp (2*β b))
+    have h := ht.const_mul ((8*(2:ℝ)^b/3) * Real.exp (2*cubeExponent b))
     rw [mul_zero] at h
     exact h
   simpa using (tendsto_const_nhds (x := (1:ℝ))).min hc

@@ -83,25 +83,25 @@ private theorem factor_le {u : Rule b d} {j : Fin (2 ^ b)} (h : cutoff b ≤ mas
   positivity
 
 private def discount (b : ℕ) (p : ℝ) :=
-  if cutoff b ≤ p then exp (-β b) else 1
+  if cutoff b ≤ p then exp (-cubeExponent b) else 1
 
-private def decay (b : ℕ) := 1 - (1 - exp (-β b)) / 4
+private def decay (b : ℕ) := 1 - (1 - exp (-cubeExponent b)) / 4
 
 private theorem decay_nonneg (b : ℕ) : 0 ≤ decay b := by
   unfold decay
-  linarith [exp_pos (-β b)]
+  linarith [exp_pos (-cubeExponent b)]
 
 /-- At most three quarters of the mass can lie in light buckets. This estimate holds
 separately for each update rule, before averaging over the previous states. -/
 private theorem discount_bound (u : Rule b d) :
     (∑ j, mass u j * discount b (mass u j)) ≤ decay b := by
-  have he : 0 ≤ 1 - exp (-β b) := by
+  have he : 0 ≤ 1 - exp (-cubeExponent b) := by
     rw [sub_nonneg, exp_le_one_iff, neg_nonpos]
-    unfold β
+    unfold cubeExponent
     positivity
   have hc : 0 ≤ cutoff b := by unfold cutoff; positivity
   calc
-    _ ≤ ∑ j, (mass u j * exp (-β b) + cutoff b * (1 - exp (-β b))) := by
+    _ ≤ ∑ j, (mass u j * exp (-cubeExponent b) + cutoff b * (1 - exp (-cubeExponent b))) := by
       refine sum_le_sum fun j _ ↦ ?_
       unfold discount
       split
@@ -173,7 +173,7 @@ private def advance (p : StatePath b d) (u : Rule b d) (j : Fin (2 ^ b)) :
         (coeff_bound (factor_nonneg u j) (factor_mean u j) y)).trans (p.bias y)
 
 private def cost (p : StatePath b d) :=
-  p.weight * exp (-β b * (p.good.length : ℝ))
+  p.weight * exp (-cubeExponent b * (p.good.length : ℝ))
 
 private def column (p : StatePath b d) (x : Cube d) (j : Fin (2 ^ b)) :=
   if p.last = j then p.weight * p.density x else 0
@@ -242,7 +242,7 @@ private theorem combine (C : Tables (Cube d) Y (2 ^ b)) (n : ℕ)
     (pack : ∀ p : StatePath b d, ∃ c, Packed (2 ^ b) c ∧
       (∀ x, c x ≤ p.density x) ∧
       (𝔼 x, (p.density x - c x)) ≤
-        (8 * (2 : ℝ)^b / 3) * exp (2 * β b) * exp (-β b * (p.good.length : ℝ))) :
+        (8 * (2 : ℝ)^b / 3) * exp (2 * cubeExponent b) * exp (-cubeExponent b * (p.good.length : ℝ))) :
     ∃ c, Fits (2 ^ b) (boundary C n) c ∧ remMass (boundary C n) c ≤ cubeCap b n := by
   obtain ⟨I, inst, p, hE, hcost⟩ := StatePath.histories C n
   choose c hc using fun i ↦ pack (p i)
@@ -265,7 +265,7 @@ private theorem combine (C : Tables (Cube d) Y (2 ^ b)) (n : ℕ)
       split
       · exact mul_le_mul_of_nonneg_left ((hc i).2.1 x) (p i).weight_nonneg
       · exact le_rfl
-  · let M := 8 * (2 : ℝ)^b / 3 * exp (2 * β b)
+  · let M := 8 * (2 : ℝ)^b / 3 * exp (2 * cubeExponent b)
     have hi (i : I) :
         (∑ j, 𝔼 x, ((p i).column x j - part i j x)) ≤ M * (p i).cost := by
       rw [← expect_sum_comm]

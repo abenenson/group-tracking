@@ -24,7 +24,7 @@ unit-bounded loss table.
 namespace GroupTracking.Tracking
 open GroupTracking.Contraction Finset Real
 
-variable {n b k : ℕ} {Y : Type} [Fintype Y] [Nonempty Y] {P : Kernel (Cube n) Y}
+variable {n b k : ℕ} {Y : Type} [Fintype Y] [Nonempty Y] {P : CondKernel (Cube n) Y}
 
 private theorem threshold (hb : 1 ≤ b) (hk : 0 < k) {r : ℝ}
     (hr : r = 6 * ((b : ℝ)+1) * √(log ((2:ℝ)^b) / k)) (hr1 : r ≤ 1) :

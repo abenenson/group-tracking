@@ -29,13 +29,13 @@ open scoped BigOperators Classical
 variable {G Y : Type} {W : ℕ}
 
 /-- Row index is the current product, column index the output or memory symbol. -/
-abbrev Kernel (G Y : Type) := G → Y → ℝ
+abbrev CondKernel (G Y : Type) := G → Y → ℝ
 
 /-- A deterministic output kernel. -/
-def pureKernel (f : G → Y) : Kernel G Y := fun x y ↦ if f x = y then 1 else 0
+def pureKernel (f : G → Y) : CondKernel G Y := fun x y ↦ if f x = y then 1 else 0
 
 /-- Every row is a probability law. -/
-def IsChannel [Fintype Y] (P : Kernel G Y) : Prop :=
+def IsChannel [Fintype Y] (P : CondKernel G Y) : Prop :=
   (∀ x y, 0 ≤ P x y) ∧ ∀ x, ∑ y, P x y = 1
 
 /-- Deterministic storage with a separate final read. -/
@@ -45,11 +45,11 @@ structure Tables (G Y : Type) (W : ℕ) where
   read : Fin W → G → Y
 
 /-- Public mixtures use a single finite random choice independent of the row. -/
-def Mixture (S : (G → Y) → Prop) (Q : Kernel G Y) : Prop :=
+def Mixture (S : (G → Y) → Prop) (Q : CondKernel G Y) : Prop :=
   Q ∈ convexHull ℝ {P | ∃ f, S f ∧ P = pureKernel f}
 
 /-- Entrywise decomposition with one contamination weight for all rows. -/
-def Split [Fintype Y] (S : (G → Y) → Prop) (P : Kernel G Y) (δ : ℝ) : Prop :=
+def Split [Fintype Y] (S : (G → Y) → Prop) (P : CondKernel G Y) (δ : ℝ) : Prop :=
   ∃ Q R, Mixture S Q ∧ IsChannel R ∧ ∀ t y, P t y = (1 - δ) * Q t y + δ * R t y
 
 variable [Group G]
@@ -66,7 +66,7 @@ inductive Packed (W : ℕ) : (G → ℝ) → Prop
       (hi : ∀ k ∈ K, ∀ x, f (k*x) = f x) : Packed W f
 
 /-- A packing underneath each memory column. -/
-def Fits (W : ℕ) (E c : Kernel G (Fin W)) : Prop :=
+def Fits (W : ℕ) (E c : CondKernel G (Fin W)) : Prop :=
   ∀ s, Packed W (fun x ↦ c x s) ∧ ∀ x, c x s ≤ E x s
 
 /-- Left translation of a column. -/
@@ -78,22 +78,22 @@ variable [Fintype G]
 def rms (f : G → ℝ) := Real.sqrt (𝔼 x, (f x)^2)
 
 /-- Residual probability averaged over the boundary product. -/
-def remMass (E c : Kernel G (Fin W)) := ∑ s, 𝔼 x, (E x s - c x s)
+def remMass (E c : CondKernel G (Fin W)) := ∑ s, 𝔼 x, (E x s - c x s)
 
 /-- Sum of residual column norms for the particular packing carried along. -/
-def potential (E c : Kernel G (Fin W)) := ∑ s, rms (fun x ↦ E x s - c x s)
+def potential (E c : CondKernel G (Fin W)) := ∑ s, rms (fun x ↦ E x s - c x s)
 
 /-- A fresh multiplier `g` seen at product `x` had previous product `g⁻¹*x`. -/
-def step (u : Fin W → G → Fin W) (E : Kernel G (Fin W)) : Kernel G (Fin W) :=
+def step (u : Fin W → G → Fin W) (E : CondKernel G (Fin W)) : CondKernel G (Fin W) :=
   fun x j ↦ 𝔼 g, ∑ s, if u s g = j then E (g⁻¹*x) s else 0
 
 /-- Conditional state law after the first `n` updates. -/
-def boundary (C : Tables G Y W) : ℕ → Kernel G (Fin W)
+def boundary (C : Tables G Y W) : ℕ → CondKernel G (Fin W)
   | 0 => pureKernel C.init
   | i + 1 => step (C.update i) (boundary C i)
 
 /-- At final product `t` the previous product `x` is uniform, with multiplier `t*x⁻¹`. -/
-def finish (E : Kernel G (Fin W)) (r : Fin W → G → Y) : Kernel G Y :=
+def finish (E : CondKernel G (Fin W)) (r : Fin W → G → Y) : CondKernel G Y :=
   fun t y ↦ 𝔼 x, ∑ s, if r s (t*x⁻¹) = y then E x s else 0
 
 /-- Conditional output law after `n+1` multiplications. -/
@@ -101,7 +101,7 @@ def terminal (C : Tables G Y W) (n : ℕ) := finish (boundary C n) C.read
 
 /-- The convex hull covers public coins by mixing deterministic tables independently
 of the product. -/
-def Controlled (W n : ℕ) (P : Kernel G Y) : Prop :=
+def Controlled (W n : ℕ) (P : CondKernel G Y) : Prop :=
   P ∈ convexHull ℝ {P | ∃ C : Tables G Y W, P = terminal C n}
 
 /-- Explicit contraction factor `1 - 1/(128 (6W)² (W+1)²)`, with no optimality claim. -/
@@ -119,10 +119,10 @@ def LinearSketch {d : ℕ} (b : ℕ) (f : Cube d → Y) : Prop :=
   ∃ L : Bits d →ₗ[ZMod 2] Bits b, ∃ r : Bits b → Y, ∀ x, f x = r (L x.toAdd)
 
 /-- Simultaneous sign-test exponent. -/
-def β (b : ℕ) : ℝ := 2 / (3 * ((b : ℝ) + 1))
+def cubeExponent (b : ℕ) : ℝ := 2 / (3 * ((b : ℝ) + 1))
 
 /-- Explicit cube bound `(8·2^b/3) exp(2β) (1-(1-exp(-β))/4)^n`, with no optimality claim. -/
 def cubeCap (b n : ℕ) : ℝ :=
-  (8*(2:ℝ)^b/3) * Real.exp (2*β b) * (1 - (1 - Real.exp (-β b))/4)^n
+  (8*(2:ℝ)^b/3) * Real.exp (2*cubeExponent b) * (1 - (1 - Real.exp (-cubeExponent b))/4)^n
 
 end GroupTracking.Contraction

@@ -26,7 +26,7 @@ open scoped BigOperators
 variable {G Y : Type} {W i k : ℕ} {ε : ℝ}
 
 private theorem route_dist {X : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
-    (f : X → Fin W → Y) (A B : Kernel X (Fin W)) :
+    (f : X → Fin W → Y) (A B : CondKernel X (Fin W)) :
     (∑ y, |(𝔼 x, ∑ s, if f x s = y then A x s else 0) -
       (𝔼 x, ∑ s, if f x s = y then B x s else 0)|) ≤
       𝔼 x, ∑ s, |A x s - B x s| := by
@@ -46,7 +46,7 @@ private theorem route_dist {X : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
       rw [sum_comm]
       simp
 
-variable [Group G] [Fintype G] {E B : Kernel G (Fin W)}
+variable [Group G] [Fintype G] {E B : CondKernel G (Fin W)}
 
 private theorem step_mass (u : Fin W → G → Fin W) :
     (𝔼 x, ∑ j, step u E x j) = 𝔼 x, ∑ j, E x j := by
@@ -86,7 +86,7 @@ private theorem step_pack (u : Fin W → G → Fin W)
 private theorem propagate (C : Tables G Y W) (hi : i ≤ k)
     (hc : ∀ s, Packed W (fun x ↦ E x s)) (hm : (𝔼 x, ∑ s, E x s) = 1)
     (hd : (𝔼 x, ∑ s, |boundary C i x s - E x s|) / 2 ≤ ε) :
-    ∃ A : Kernel G (Fin W), (∀ s, Packed W (fun x ↦ A x s)) ∧
+    ∃ A : CondKernel G (Fin W), (∀ s, Packed W (fun x ↦ A x s)) ∧
       (𝔼 x, ∑ s, A x s) = 1 ∧ (𝔼 x, ∑ s, |boundary C k x s - A x s|) / 2 ≤ ε := by
   induction hi with
   | refl => exact ⟨E, hc, hm, hd⟩
@@ -112,7 +112,7 @@ private theorem simulate_table (C : Tables G Y W) (hW : 0 < W) (hi : i ≤ k)
 
 omit [Fintype G] in
 private theorem simulate_convex (W : ℕ) (δ : ℝ) :
-    Convex ℝ {P : Kernel G Y | ∃ Q, Mixture (Sketch W) Q ∧ ∀ t, rowTV P Q t ≤ δ} := by
+    Convex ℝ {P : CondKernel G Y | ∃ Q, Mixture (Sketch W) Q ∧ ∀ t, rowTV P Q t ≤ δ} := by
   rintro P ⟨Q, hQ, h⟩ P' ⟨Q', hQ', h'⟩ a b ha hb hab
   refine ⟨_, hQ.combine hQ' ha hb hab, fun t ↦ ?_⟩
   calc
@@ -132,8 +132,8 @@ private theorem simulate_convex (W : ℕ) (δ : ℝ) :
 
 /-- One good boundary per deterministic table suffices for simultaneous simulation.
 Convexity mixes the repaired tables without observing the terminal product. -/
-theorem simulate_of_repair {P : Kernel G Y} (hW : 0 < W) (hP : Controlled W k P)
-    (h : ∀ C : Tables G Y W, ∃ i ≤ k, ∃ E : Kernel G (Fin W),
+theorem simulate_of_repair {P : CondKernel G Y} (hW : 0 < W) (hP : Controlled W k P)
+    (h : ∀ C : Tables G Y W, ∃ i ≤ k, ∃ E : CondKernel G (Fin W),
       (∀ s, Packed W (fun x ↦ E x s)) ∧ (𝔼 x, ∑ s, E x s) = 1 ∧
       (𝔼 x, ∑ s, |boundary C i x s - E x s|) / 2 ≤ ε) :
     ∃ Q, Mixture (Sketch W) Q ∧ ∀ t, rowTV P Q t ≤ min 1 ε := by
@@ -148,7 +148,7 @@ left multipliers. The free final read sees the previous state and the last
 multiplier. The public seed is independent of all inputs. Each sketch reads
 a left coset `tJ` of index at most `W`, with no normality requirement.
 The guarantee conditions on the final product and averages over its histories. -/
-theorem coset_tv {P : Kernel G Y} (hW : 0 < W) (hk : 0 < k) (hP : Controlled W k P) :
+theorem coset_tv {P : CondKernel G Y} (hW : 0 < W) (hk : 0 < k) (hP : Controlled W k P) :
     ∃ Q, Mixture (Sketch W) Q ∧ ∀ t, (∑ y, |P t y - Q t y|) / 2 ≤
       min 1 (2 * (6 * (W : ℝ)) * Real.sqrt (((W : ℝ)+1) * Real.log W / (2 * (k : ℝ)))) := by
   exact simulate_of_repair hW hP (fun C ↦ boundary_repair C hW hk)

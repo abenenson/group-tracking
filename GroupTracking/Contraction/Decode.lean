@@ -59,7 +59,7 @@ private theorem draw_avg (K : Subgroup G) (r : G → Y) (x t : G) (y : Y) :
     pureKernel r (t*x⁻¹*(k₀.val*k.val)) y
   rw [h, mul_assoc]
 
-private def response (f : G → ℝ) (r : G → Y) : Kernel G Y :=
+private def response (f : G → ℝ) (r : G → Y) : CondKernel G Y :=
   fun t y ↦ 𝔼 x, f x * pureKernel r (t*x⁻¹) y
 
 private theorem response_eq (K : Subgroup G) (f : G → ℝ) (r : G → Y)
@@ -94,7 +94,7 @@ private theorem response_weighted (hW : 0 < W) {f : G → ℝ} (hf : Packed W f)
       fun x ↦ (Weighted.expect hs (fun k : K ↦ pureKernel (draw K r x k))
         (fun k ↦ Weighted.pure (draw_sketch hk r x k))).scale (hn x)
 
-variable {E c : Kernel G (Fin W)}
+variable {E c : CondKernel G (Fin W)}
 
 theorem finish_weighted (hW : 0 < W) (hc : Fits W E c) (r : Fin W → G → Y) :
     Weighted (Sketch W) (finish c r) := by
@@ -108,7 +108,7 @@ theorem finish_weighted (hW : 0 < W) (hc : Fits W E c) (r : Fin W → G → Y) :
 theorem remMass_nonneg (hc : Fits W E c) : 0 ≤ remMass E c :=
   sum_nonneg fun s _ ↦ expect_nonneg fun x _ ↦ sub_nonneg.mpr ((hc s).2 x)
 
-private theorem finish_total [Fintype Y] (hE : IsChannel E) (c : Kernel G (Fin W))
+private theorem finish_total [Fintype Y] (hE : IsChannel E) (c : CondKernel G (Fin W))
     (r : Fin W → G → Y) (t : G) :
     ∑ y, finish c r t y = 1 - remMass E c := by
   unfold finish remMass

@@ -22,17 +22,17 @@ namespace GroupTracking.Tracking
 open GroupTracking.Contraction Finset
 open scoped BigOperators Classical
 
-variable {G : Type} [Fintype G] {W : ℕ} {E : Kernel G (Fin W)}
+variable {G : Type} [Fintype G] {W : ℕ} {E : CondKernel G (Fin W)}
 
 /-- Probability of the memory symbol under a uniform product. -/
-def symbolMass (E : Kernel G (Fin W)) (s : Fin W) := 𝔼 x, E x s
+def symbolMass (E : CondKernel G (Fin W)) (s : Fin W) := 𝔼 x, E x s
 
 /-- Density of the conditional product relative to uniform. A symbol of zero
 mass receives the uniform density, which is multiplied by zero in every average. -/
-def posterior (E : Kernel G (Fin W)) (s : Fin W) (x : G) :=
+def posterior (E : CondKernel G (Fin W)) (s : Fin W) (x : G) :=
   if symbolMass E s = 0 then 1 else E x s / symbolMass E s
 
-private def information (E : Kernel G (Fin W)) :=
+private def information (E : CondKernel G (Fin W)) :=
   ∑ s, 𝔼 x, E x s * Real.log (posterior E s x)
 
 /-- The mass of a memory symbol is nonnegative. -/
@@ -65,7 +65,7 @@ theorem sum_symbolMass (h : IsChannel E) : ∑ s, symbolMass E s = 1 := by
   simp [symbolMass, ← expect_sum_comm, h.2]
 
 /-- The completion on null symbols also has unit mean. -/
-theorem expect_posterior (E : Kernel G (Fin W)) (s : Fin W) : (𝔼 x, posterior E s x) = 1 := by
+theorem expect_posterior (E : CondKernel G (Fin W)) (s : Fin W) : (𝔼 x, posterior E s x) = 1 := by
   by_cases hz : symbolMass E s = 0
   · simp [posterior, hz]
   simp only [posterior, ite_eq_right hz, ← expect_div]
@@ -114,7 +114,7 @@ theorem expect_shift (g : G) (f : G → ℝ) : (𝔼 x, f (g⁻¹*x)) = 𝔼 x, 
 
 /-- Mean square change of a symbol's posterior when the next multiplier is observed
 and then compressed into the next symbol. -/
-def updateCost (u : Fin W → G → Fin W) (E : Kernel G (Fin W)) (s : Fin W) :=
+def updateCost (u : Fin W → G → Fin W) (E : CondKernel G (Fin W)) (s : Fin W) :=
   𝔼 g, columnTV (tr g (posterior E s)) (posterior (step u E) (u s g)) ^ 2
 
 private theorem support (h : IsChannel E) (u : Fin W → G → Fin W) (s : Fin W) (g x : G)
@@ -145,7 +145,7 @@ private theorem symbol_drop (h : IsChannel E) (u : Fin W → G → Fin W) (s : F
   simpa only [tr, mul_expect, ← mul_assoc, symbolMass_mul_posterior h] using
     mul_le_mul_of_nonneg_left hb hp.le
 
-private theorem pair_step (u : Fin W → G → Fin W) (E b : Kernel G (Fin W)) :
+private theorem pair_step (u : Fin W → G → Fin W) (E b : CondKernel G (Fin W)) :
     (∑ s, 𝔼 g, 𝔼 x, E (g⁻¹*x) s * b x (u s g)) = ∑ j, 𝔼 x, step u E x j * b x j := by
   simp_rw [step, expect_mul, sum_mul, ite_mul, zero_mul]
   simp_rw [← expect_sum_comm]

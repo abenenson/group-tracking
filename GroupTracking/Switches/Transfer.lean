@@ -27,10 +27,10 @@ variable {n b k : ℕ} {Q A : Type}
 private theorem supported_lower {G Y : Type} [Fintype G] [Fintype Y]
     (S : (G → Y) → Prop) (D : G → Y → Prop) (ℓ : G → Y → ℝ) (v : ℝ)
     (hl : ∀ f, S f → (∀ t, D t (f t)) → v ≤ 𝔼 t, ℓ t (f t))
-    {P : Kernel G Y} (hp : Mixture S P) (hd : ∀ t y, 0 < P t y → D t y) :
+    {P : CondKernel G Y} (hp : Mixture S P) (hd : ∀ t y, 0 < P t y → D t y) :
     v ≤ risk ℓ P := by
   classical
-  let K := {p : Kernel G Y | IsChannel p ∧ ((∀ t y, 0 < p t y → D t y) → v ≤ risk ℓ p)}
+  let K := {p : CondKernel G Y | IsChannel p ∧ ((∀ t y, 0 < p t y → D t y) → v ≤ risk ℓ p)}
   have hK : Convex ℝ K := by
     rintro p ⟨hc, hu⟩ q ⟨hc', hu'⟩ a b ha hb hab
     refine ⟨channel_convex hc hc' ha hb hab, ?_⟩
