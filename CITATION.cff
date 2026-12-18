@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: Cite this software together with the version or commit you used.
+title: Group Product Tracking
+type: software
+authors:
+  - family-names: Benenson
+    given-names: Adam
+license: Apache-2.0
+repository-code: https://github.com/abenenson/group-tracking
+version: 1.0.0
+# date-released: <YYYY-MM-DD>
+# doi: <concept DOI>
